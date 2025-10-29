@@ -1,0 +1,5 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+ls --color --group-directories-first --time-style=+'' -lAvh "$@" | tail -n +2
+exit

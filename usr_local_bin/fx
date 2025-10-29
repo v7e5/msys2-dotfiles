@@ -1,0 +1,16 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+[[ ${@} == '.' ]] && exit
+n=''
+for f in ${@}; do
+  n=$(echo -n ${f} | tr -sc '[a-zA-Z0-9_.]' '_' \
+    | tr '[:upper:]' '[:lower:]')
+  if [[ -a ${n} ]]; then
+    echo CONFLICT_${f}
+  else
+    mv -vf ${f} ${n}
+  fi
+done
+
+exit

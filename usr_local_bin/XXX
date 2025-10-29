@@ -1,0 +1,4 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+exit

@@ -1,0 +1,22 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+cl() {
+  pushd /home/z/dot/w3m
+  fd -HIL -t f 'w3msrc|w3mcache|w3mcookie|w3mtmp' -x rm -fv 
+  popd
+  exit
+}
+
+typeset -A opts
+for k in ${(k)functions}; do
+  opts+=(["$k[1]"]=$k)
+done
+
+while getopts ${(j::k)opts} opt ${@}; do
+  $opts[$opt] ${@}
+done
+shift $(($OPTIND -1))
+
+[[ -n ${@} ]] && exec w3m ${@} || exec w3m file:/cgi-bin/srx.sh
+exit

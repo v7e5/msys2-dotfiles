@@ -1,0 +1,50 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+o='-l'
+
+i() {
+  o=${o}'i'
+}
+
+w() {
+  o=${o}'w'
+}
+
+h() {
+  o=${o}' --no-ignore'
+}
+
+c() {
+  fd -HIL -t d ___RFX370 ~/ -x rm -rfv
+  exit
+}
+
+typeset -A opts
+for k in ${(k)functions}; do
+  opts+=(["$k[1]"]=$k)
+done
+
+while getopts ${(j::k)opts} opt ${@}; do
+  $opts[$opt] ${@}
+done
+shift $(($OPTIND -1))
+
+s=${@:-$(xsel -b)}
+
+d=$(echo -n ${s} | tr -s '[:space:]' '_')'___RFX370'
+#echo -n ${s} | tr '[:upper:]' '[:lower:]' | xsel -b
+
+rm -rfv ${d}
+mkdir ${d}
+
+rg --hidden ${o} -- ${s} | xargs -P 0 -I ^ -x \
+  zsh -c '[[ $(dirname ^) != "." ]] && mkdir -pv '${d}'/$(dirname ^);'\
+'ln -sfv  $(realpath ^) '${d}'/$(dirname ^)';
+
+pushd ${d}
+export ___RFX370___=${s:l} \
+  && lf -single -config /etc/lf/lfrc_rf
+popd
+
+exit

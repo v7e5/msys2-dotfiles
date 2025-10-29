@@ -1,0 +1,177 @@
+#zmodload zsh/zprof
+
+stty stop undef
+stty start undef
+
+#bindkey "${terminfo[khome]}" beginning-of-line
+#bindkey "${terminfo[kend]}" end-of-line
+#bindkey "^[[3~" delete-char
+
+bindkey -v
+
+unsetopt FLOW_CONTROL
+setopt EXTENDEDGLOB NOMATCH NOTIFY RM_STAR_SILENT \
+SHARE_HISTORY HIST_NO_STORE HIST_FIND_NO_DUPS \
+HIST_IGNORE_ALL_DUPS HIST_IGNORE_DUPS HIST_EXPIRE_DUPS_FIRST \
+HIST_REDUCE_BLANKS
+
+zstyle ':completion:*' ignored-patterns \
+  'pacman-key|pamon|paplay|patch|paccache|pacscripts|pam_tally|parec|path' \
+  '|pacdiff|pacsearch|pam_tally2|parecord|PATH|paclist|pacsort' \
+  '|pam_timestamp_check|parted|pathchk|paclog-pkglist|pactl' \
+  '|panelctl|partprobe|pacman|pactree|PANEL_FIFO|partx' \
+  '|pacman-conf|padsp|pango-list|passwd|pacman-db-upgrade' \
+  '|pal2rgb|pango-view|paste|pacat|patchars'
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+
+autoload -Uz compinit url-quote-magic bracketed-paste-magic
+compinit 
+
+zstyle ':urlglobber' url-other-schema ftp git gopher http https magnet
+zstyle ':url-quote-magic:*' url-metas '*?[]^(|)~#='  # dropped { }
+zle -N self-insert url-quote-magic
+zle -N bracketed-paste bracketed-paste-magic
+
+alias ez='vi /etc/zsh/zshrc'
+alias sz='source /etc/zsh/zshrc'
+alias wg='wget -c'
+alias gs='git status'
+alias gc='git commit -a'
+alias gd='git difftool -gy'
+alias gl='git pull --all'
+alias gp='git push --all'
+alias gcl='git clone --depth 1'
+alias serve='python -m http.server --cgi'
+alias fsi='dotnet fsi'
+
+
+ZLE_RPROMPT_INDENT=0
+
+function zle-line-init zle-keymap-select {
+  local cl='ffbe2e';
+  #local cl='0000ff';
+  if [[ $EUID -eq 0 ]]; then
+    cl='ff0000'
+  elif [[ $(id -un) == 'postgres' ]]; then
+    cl='00ff00'
+  fi
+  local lp='%B%F{#'${cl}'}%(1j.%j.)| %f%b'
+  local rp='%B%F{#'${cl}'}%~%f%b'
+
+  if [[ $KEYMAP == 'vicmd' ]]; then
+    lp='%S'${lp}'%s'
+    rp='%S'${rp}'%s'
+  fi
+
+  PROMPT=$lp
+  RPROMPT=$rp
+
+  zle reset-prompt
+  zle -R
+}
+
+zle -N zle-line-init
+zle -N zle-keymap-select
+
+source /etc/zsh/autoenv/autoenv.zsh
+#source /etc/zsh/fzf/key-bindings.zsh
+
+aenv() {
+  cp -r /etc/zsh/autoenv/{en,ex} .
+  sed -i 's!%PWD%!'$(pwd)'!' en 
+  mv en .en
+  mv ex .ex
+}
+######################################################
+
+precmd() {
+  print -Pn "\e]2;%~\a"
+}
+
+chpwd() {
+  l
+  #if [[ ($PWD != $HOME) ]];then
+  #  cat $HOME/z.yml | LC_ALL=C awk \ '
+  #  $2 == "'$PWD':" {cnt = $3+1; print $1" "$2" "cnt; next} {print $0}
+  #  ENDFILE {if (!cnt) {print "- '$PWD': 1" }}' \
+  #    | tee > /dev/null $HOME/z.yml
+  #fi
+}
+
+pkg() {
+  [[ "$1" == 'm' ]] && makepkg --syncdeps --rmdeps --clean
+  [[ "$1" == 'i' ]] && sudo pacman -Uv "$2"
+}
+
+
+lf_bind() {
+  tmp=$(mktemp -t LF_LAST_DIR.XXXXXX)
+  command lf -config=/etc/lf/lfrc -single -last-dir-path=${tmp}
+  cd $(cat $tmp)
+  rm -f $tmp
+  zle reset-prompt
+}
+zle     -N   lf_bind
+bindkey '^J' lf_bind
+
+..() {
+  [[ -z "$1" ]] && cd ../ || cd "$1"
+
+  #if [[ "$1" == <-> ]]; then
+  #  cd $(repeat $1 printf "../")
+}
+
+...() {
+  [[ -z "$1" ]] && cd - || cd $(repeat ${1} printf '../')
+}
+
+yc() {
+  fc -rln | head -n 1 | clip
+}
+
+ycc() {
+  fc -rln | head -n 1 >> ${HOME}/dot/zsh/fzf/log.txt
+}
+
+dw() {
+  wget \
+    --continue \
+    --mirror \
+    --no-clobber \
+    --page-requisites \
+    --adjust-extension \
+    --convert-links \
+    --no-parent "$@"
+
+  #wget  --mirror --convert-links --adjust-extension \
+  #  --page-requisites --no-parent  "$@"
+  #--wait=2
+}
+
+x() {
+  vi /usr/local/bin/XXX
+  XXX
+}
+
+n() {
+  vi /usr/local/bin/NNN
+  NNN
+}
+
+ssa() {
+  eval $(ssh-agent) && ssh-add ~/.ssh/id_ed25519
+}
+
+rad() {
+  lf -single -config /etc/lf/lfrc_radio /home/z/dot/radio
+}
+
+gk() {
+  [[ -z ${@} ]] && git branch ||  git checkout ${@}
+}
+
+tx() {
+  tmux new -As0
+}
+
+#zprof

@@ -1,0 +1,26 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+typeset -A opts
+opts+=([d]=dark)
+opts+=([l]=light)
+
+[[ -z "$@" ]] && \
+  paste -d ' ' <(print -l '\-'${(j:\n-:k)opts}) <(print -l $opts) && exit
+
+while getopts ${(j::k)opts} opt "$@"; do
+  cat /home/z/dot/bspwm/panel.${opts[$opt]} > /home/z/dot/bspwm/panel
+  cat /home/z/dot/bspwm/panel_bar.${opts[$opt]} > /home/z/dot/bspwm/panel_bar
+  cat /home/z/dot/Xresources.${opts[$opt]} > /home/z/dot/Xresources
+  cat /etc/zsh/src/zshrc.${opts[$opt]} > /etc/zsh/src/zshrc
+  cat /usr/local/bin/ffconf.${opts[$opt]} > /usr/local/bin/ffconf
+
+  pushd /etc/zsh/src/
+  zcompile -M zshrc 
+  rm -fv ../zshrc.zwc
+  mv -vf zshrc.zwc ../
+  popd
+done
+shift $(($OPTIND -1))
+
+exit

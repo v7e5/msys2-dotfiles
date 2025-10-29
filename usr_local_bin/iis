@@ -1,0 +1,4 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+/c/Program\ Files\ \(x86\)/IIS\ Express/iisexpress.exe ${@}

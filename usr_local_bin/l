@@ -1,0 +1,5 @@
+#!/usr/bin/zsh
+set -euo pipefail
+
+ls --color --group-directories-first -Am "$@"
+exit
